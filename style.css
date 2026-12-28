@@ -1,0 +1,35 @@
+body {
+  margin: 0;
+  background: #062d4a;
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+main {
+  position: relative;
+  width: min(100vw, 56.25vh);
+  width: min(100vw, 56.25dvh);
+}
+canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9/16;
+  touch-action: none;
+  user-select: none;
+}
+button {
+  position: absolute;
+  top: 55%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 60%;
+  padding: 4%;
+  border: 0;
+  border-radius: 2em;
+  background: #ffdc54;
+  color: #103653;
+  font: bold min(5vw, 2.8vh) sans-serif;
+  cursor: pointer;
+}
