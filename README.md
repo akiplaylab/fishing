@@ -56,4 +56,10 @@
 
 https://akiplaylab.github.io/fishing/
 
-現在は開発準備段階。
+## GitHub Pages への公開
+
+初回は公開ワークフローを main にマージした後、Settings → Pages → Build and deployment → Source で GitHub Actions を選択します。Actions → Deploy to GitHub Pages → Run workflow で main を指定して実行し、本番と[テスト一覧](https://akiplaylab.github.io/fishing/test/)を確認します。
+
+main への push と PR の作成・更新・再オープン・クローズ・編集で公開内容を更新します。main は `/fishing/`、同一リポジトリから main へのオープン PR は `/fishing/test/pr-<番号>/` に公開します。各回で一覧と公開ファイルを作り直すため、閉じた PR は次の公開で消えます。
+
+公開対象はルートの HTML・CSS・JavaScript と assets 内の画像・音声・アイコンです。素材は相対 URL で参照してください。プレビューも本番と同じオリジンで動作するため、公開前に同一リポジトリの PR を信頼できることを確認してください。
