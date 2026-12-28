@@ -34,7 +34,36 @@ function play(name) {
   sound.play().catch(() => {})
 }
 
+let reel, nextTick = 0
+
+function stopReel() {
+  if (reel) reel.disconnect()
+  reel = null
+  nextTick = 0
+}
+
+function tickReel(descending) {
+  if (document.hidden || audio?.state !== 'running') return
+  const now = audio.currentTime
+  if (now < nextTick) return
+  try {
+    const tone = audio.createOscillator()
+    reel = audio.createGain()
+    tone.type = descending ? 'sine' : 'triangle'
+    tone.frequency.value = descending ? 1250 : caught ? 480 : 780
+    reel.gain.value = descending ? .025 : caught ? .12 : .075
+    reel.gain.exponentialRampToValueAtTime(.001, now + .035)
+    tone.connect(reel).connect(audio.destination)
+    tone.start()
+    tone.stop(now + .035)
+    nextTick = now + (descending ? .09 : .065)
+  } catch {
+    stopReel()
+  }
+}
+
 function reset() {
+  stopReel()
   pointer = caught = attack = null
   score = time = pulse = 0
   depth = surface
@@ -58,6 +87,7 @@ function resize() {
 window.addEventListener('resize', resize)
 resize()
 
+canvas.parentElement.oncontextmenu = event => event.preventDefault()
 canvas.onpointerdown = event => {
   if (attack || pointer !== null) return
   soundEnabled = true
@@ -67,10 +97,9 @@ canvas.onpointerdown = event => {
       for (const sound of Object.values(sounds)) audio.createMediaElementSource(sound).connect(audio.destination)
     } catch {
       audio = null
-
     }
   }
-  if (audio) audio.resume().catch(() => {})
+  audio?.resume().catch(() => {})
   pointer = event.pointerId
   canvas.setPointerCapture(pointer)
 }
@@ -83,7 +112,10 @@ canvas.onpointermove = event => {
   if (event.clientX < rect.left || event.clientX > rect.right ||
       event.clientY < rect.top || event.clientY > rect.bottom) release(event)
 }
-window.onblur = () => { pointer = null }
+window.onblur = document.onvisibilitychange = () => {
+  pointer = null
+  stopReel()
+}
 
 function update(dt) {
   time += dt
@@ -102,6 +134,7 @@ function update(dt) {
     }
     return
   }
+  const previousDepth = depth
   depth = Math.max(surface, Math.min(bottom, depth + (pointer === null ? -1 : 1) * hookSpeed * dt))
   for (const f of fish) {
     if (f === caught) continue
@@ -112,6 +145,7 @@ function update(dt) {
     if (Math.abs(f.position - 465) > 68 || Math.abs(f.height - depth) > 48) continue
     if (f.kind === 'shark') {
       attack = { elapsed: 0, bit: false }
+      stopReel()
       pointer = null
       play('shark')
       return
@@ -133,6 +167,8 @@ function update(dt) {
     caught.position = caught.speed > 0 ? -160 : 880
     caught = null
   }
+  if (depth === previousDepth || depth === surface || depth === bottom) stopReel()
+  else tickReel(depth > previousDepth)
 }
 
 function drawFish(f) {
