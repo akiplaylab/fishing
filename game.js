@@ -3,12 +3,13 @@ const ctx = canvas.getContext('2d')
 const retry = document.querySelector('button')
 const surface = 240, bottom = 1210, hookSpeed = 440
 const points = { normal: 10, golden: 50 }
+const shark = { depth: [440, 1080], speed: [140, 210], pause: [.4, 2] }
 const lanes = [
   ['small', 410, 105, 244, 95, 13, 78],
   ['orange', 570, -135, 246, 107, 14, 81],
   ['pink', 730, 150, 328, 124, 10, 86],
   ['golden', 890, -180, 306, 110, 14, 107],
-  ['shark', 1030, -180, 332, 136, 14, 110],
+  ['shark', 0, 0, 332, 136, 14, 110],
   ['tuna', 1160, 125, 354, 118, 10, 84]
 ]
 const images = {}, sounds = {}
@@ -62,6 +63,17 @@ function tickReel(descending) {
   }
 }
 
+function randomBetween([min, max]) {
+  return min + Math.random() * (max - min)
+}
+
+function scheduleShark(f, delay) {
+  f.lane = randomBetween(shark.depth)
+  f.speed = randomBetween(shark.speed) * (Math.random() < .5 ? -1 : 1)
+  f.position = f.speed > 0 ? -160 : 880
+  f.start = time + delay
+}
+
 function reset() {
   stopReel()
   pointer = caught = attack = null
@@ -71,9 +83,10 @@ function reset() {
   awards = []
   retry.hidden = true
   fish = lanes.map(([kind, lane, speed, x, y, tx, ty], i) => ({
-    kind, lane, speed, x, y, tx, ty, position: [110, 660, -90, 880, 740, 30][i],
+    kind, lane, speed, x, y, tx, ty, position: [110, 660, -90, 880, 0, 30][i],
     prefix: kind === 'shark' ? kind : 'fish-' + kind
   }))
+  scheduleShark(fish.find(f => f.kind === 'shark'), 0)
 }
 retry.onclick = reset
 reset()
@@ -137,8 +150,12 @@ function update(dt) {
   const previousDepth = depth
   depth = Math.max(surface, Math.min(bottom, depth + (pointer === null ? -1 : 1) * hookSpeed * dt))
   for (const f of fish) {
-    if (f === caught) continue
+    if (f === caught || time < f.start) continue
     f.position += f.speed * dt
+    if (f.kind === 'shark' && (f.position < -160 || f.position > 880)) {
+      scheduleShark(f, randomBetween(shark.pause))
+      continue
+    }
     if (f.position < -160) f.position = 880
     if (f.position > 880) f.position = -160
     f.height = f.lane + 16 * Math.sin(time * 2 + f.lane)
@@ -211,7 +228,7 @@ function draw() {
     ctx.stroke()
   }
   for (const f of fish) {
-    if (!attack || f.kind !== 'shark') drawFish(f)
+    if (f.kind !== 'shark' || (!attack && time >= f.start)) drawFish(f)
   }
   const angle = .045 * Math.sin(time * 2)
   if (!attack || !attack.bit) {
